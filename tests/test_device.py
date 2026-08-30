@@ -5,8 +5,11 @@ from time import time
 import pytest
 
 # from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
-from custom_components.tuya_local.const import CONF_DEVICE_ID, DOMAIN
-from custom_components.tuya_local.device import TuyaLocalDevice, async_delete_device
+from custom_components.green_electric.const import CONF_DEVICE_ID, DOMAIN
+from custom_components.green_electric.device import (
+    GreenElectricDevice,
+    async_delete_device,
+)
 
 from .const import EUROM_600_HEATER_PAYLOAD
 
@@ -22,7 +25,7 @@ def mock_api(mocker):
 def patched_hass(hass, mocker):
     hass.is_running = True
     hass.is_stopping = False
-    hass.data = {"tuya_local": {}}
+    hass.data = {"green_electric": {}}
 
     async def job(func, *args):
         print(f"{args}")
@@ -35,7 +38,7 @@ def patched_hass(hass, mocker):
 
 @pytest.fixture
 def subject(patched_hass, mock_api, mocker):
-    subject = TuyaLocalDevice(
+    subject = GreenElectricDevice(
         "Some name",
         "some_dev_id",
         "some.ip.address",
@@ -63,7 +66,7 @@ def test_unique_id(subject, mock_api):
 
 def test_subdevice_unique_id_is_scoped_by_gateway(patched_hass, mock_api):
     """Returns a gateway-scoped ID for a child device."""
-    subject = TuyaLocalDevice(
+    subject = GreenElectricDevice(
         "Some name",
         "gateway_id",
         "some.ip.address",
@@ -79,9 +82,9 @@ def test_subdevice_unique_id_is_scoped_by_gateway(patched_hass, mock_api):
 def test_device_info(subject, mock_api):
     """Returns generic info plus the unique ID for categorisation."""
     assert subject.device_info == {
-        "identifiers": {("tuya_local", mock_api().id)},
+        "identifiers": {("green_electric", mock_api().id)},
         "name": "Some name",
-        "manufacturer": "Tuya",
+        "manufacturer": "Green Electric",
     }
 
 
@@ -357,13 +360,13 @@ def test_anticipate_property_value_updates_cached_state(subject):
 def test_get_key_for_value_returns_key_from_object_matching_value(subject):
     obj = {"key1": "value1", "key2": "value2"}
 
-    assert TuyaLocalDevice.get_key_for_value(obj, "value1") == "key1"
-    assert TuyaLocalDevice.get_key_for_value(obj, "value2") == "key2"
+    assert GreenElectricDevice.get_key_for_value(obj, "value1") == "key1"
+    assert GreenElectricDevice.get_key_for_value(obj, "value2") == "key2"
 
 
 def test_get_key_for_value_returns_fallback_when_value_not_found(subject):
     obj = {"key1": "value1", "key2": "value2"}
-    assert TuyaLocalDevice.get_key_for_value(obj, "value3", fallback="fb") == "fb"
+    assert GreenElectricDevice.get_key_for_value(obj, "value3", fallback="fb") == "fb"
 
 
 def test_refresh_cached_state(subject, mock_api):

@@ -5,11 +5,11 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tuya_local.binary_sensor import (
-    TuyaLocalBinarySensor,
+from custom_components.green_electric.binary_sensor import (
+    GreenElectricBinarySensor,
     async_setup_entry,
 )
-from custom_components.tuya_local.const import (
+from custom_components.green_electric.const import (
     CONF_DEVICE_ID,
     CONF_PROTOCOL_VERSION,
     CONF_TYPE,
@@ -23,7 +23,7 @@ async def test_init_entry(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
-            CONF_TYPE: "goldair_dehumidifier",
+            CONF_TYPE: "green_electric_hvac",
             CONF_DEVICE_ID: "dummy",
             CONF_PROTOCOL_VERSION: "auto",
         },
@@ -37,8 +37,8 @@ async def test_init_entry(hass):
 
     await async_setup_entry(hass, entry, m_add_entities)
     assert (
-        type(hass.data[DOMAIN]["dummy"]["binary_sensor_tank_full"])
-        is TuyaLocalBinarySensor
+        type(hass.data[DOMAIN]["dummy"]["binary_sensor_problem"])
+        is GreenElectricBinarySensor
     )
     m_add_entities.assert_called_once()
 

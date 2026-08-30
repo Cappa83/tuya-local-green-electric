@@ -5,22 +5,22 @@ import sys
 
 from homeassistant.util import slugify
 
-from custom_components.tuya_local.helpers.device_config import (
-    TuyaDeviceConfig,
+from custom_components.green_electric.helpers.device_config import (
+    GreenElectricDeviceConfig,
     available_configs,
 )
 
 
 def error_location(entity):
-    return f"::error file=custom_components/tuya_local/devices/{entity._device.config},line={entity._config.__line__}:"
+    return f"::error file=custom_components/green_electric/devices/{entity._device.config},line={entity._config.__line__}:"
 
 
 def main() -> int:
-    with open("custom_components/tuya_local/translations/en.json", "r") as f:
+    with open("custom_components/green_electric/translations/en.json", "r") as f:
         english = json.load(f)["entity"]
     detected = 0
     for config in available_configs():
-        device = TuyaDeviceConfig(config)
+        device = GreenElectricDeviceConfig(config)
         for entity in device.all_entities():
             key = entity.translation_key
             where = error_location(entity)

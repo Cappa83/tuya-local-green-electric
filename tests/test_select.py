@@ -5,13 +5,16 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tuya_local.const import (
+from custom_components.green_electric.const import (
     CONF_DEVICE_ID,
     CONF_PROTOCOL_VERSION,
     CONF_TYPE,
     DOMAIN,
 )
-from custom_components.tuya_local.select import TuyaLocalSelect, async_setup_entry
+from custom_components.green_electric.select import (
+    GreenElectricSelect,
+    async_setup_entry,
+)
 
 
 @pytest.mark.asyncio
@@ -20,7 +23,7 @@ async def test_init_entry(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
-            CONF_TYPE: "arlec_fan",
+            CONF_TYPE: "green_electric_hvac",
             CONF_DEVICE_ID: "dummy",
             CONF_PROTOCOL_VERSION: "auto",
         },
@@ -33,7 +36,10 @@ async def test_init_entry(hass):
     }
 
     await async_setup_entry(hass, entry, m_add_entities)
-    assert type(hass.data[DOMAIN]["dummy"]["select_timer"]) is TuyaLocalSelect
+    assert (
+        type(hass.data[DOMAIN]["dummy"]["select_vertical_position"])
+        is GreenElectricSelect
+    )
     m_add_entities.assert_called_once()
 
 

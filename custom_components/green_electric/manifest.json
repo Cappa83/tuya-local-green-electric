@@ -1,0 +1,21 @@
+{
+    "domain": "green_electric",
+    "name": "Green Electric HVAC",
+    "codeowners": [
+        "@Cappa83"
+    ],
+    "config_flow": true,
+    "dependencies": [],
+    "documentation": "https://github.com/Cappa83/green-electric-hvac",
+    "integration_type": "device",
+    "iot_class": "local_push",
+    "issue_tracker": "https://github.com/Cappa83/green-electric-hvac/issues",
+    "loggers": [
+        "green_electric",
+        "tinytuya"
+    ],
+    "requirements": [
+        "tinytuya==1.20.0"
+    ],
+    "version": "0.1.0-rc.2"
+}

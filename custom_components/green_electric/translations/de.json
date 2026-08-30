@@ -1,0 +1,121 @@
+{
+  "title": "Green Electric HVAC",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Green-Electric-Klimaanlage einrichten",
+        "description": "Verbinde das Konto der Green-Electric-Hersteller-App oder gib vorhandene Gerätezugangsdaten manuell ein.",
+        "data": {"setup_mode": "Einrichtungsmethode"}
+      },
+      "green_electric_account": {
+        "title": "Green-Electric-Konto verbinden",
+        "description": "Gib die E-Mail-Adresse und die numerische internationale Vorwahl aus der Hersteller-App ein. Kontodaten werden nach der Einrichtung nicht gespeichert.",
+        "data": {
+          "email": "E-Mail-Adresse",
+          "country_code": "Internationale Vorwahl"
+        }
+      },
+      "green_electric_otp": {
+        "title": "Verifikationscode eingeben",
+        "description": "Gib den kurzzeitig gültigen Code aus der E-Mail ein. Code und Einrichtungsvorgang bestehen nur, solange dieser Dialog geöffnet ist.",
+        "data": {"otp": "Verifikationscode"}
+      },
+      "choose_device": {
+        "title": "Green-Electric-Klimaanlage auswählen",
+        "description": "Angezeigt werden nur unterstützte Green-Electric-Anlagen, die noch nicht eingerichtet sind.",
+        "data": {"device_id": "Gerät"}
+      },
+      "search": {
+        "title": "Klimaanlage im Netzwerk finden",
+        "description": "{device_name}Home Assistant sucht die Anlage im lokalen Netzwerk. Schließe dabei die Hersteller-App, weil deren Direktverbindung den lokalen Zugriff vorübergehend blockieren kann."
+      },
+      "local": {
+        "title": "Lokalen Zugriff einrichten",
+        "description": "{device_name}[Voraussetzungen für die manuelle Einrichtung]({device_details_url})",
+        "data": {
+          "host": "IP-Adresse oder Hostname",
+          "device_id": "Geräte-ID",
+          "local_key": "Lokaler Schlüssel",
+          "protocol_version": "Protokollversion",
+          "poll_only": "Nur abfragen"
+        }
+      },
+      "select_type": {
+        "title": "Green-Electric-Profil bestätigen",
+        "description": "{device_name}Bestätige das erkannte Green-Electric-HVAC-Profil.",
+        "data": {"type": "Geräteprofil"}
+      },
+      "select_type_auto_detected": {
+        "title": "Green-Electric-Profil bestätigen",
+        "description": "{device_name}Protokollversion {detected_protocol} wurde erkannt und gespeichert. Bestätige das Green-Electric-HVAC-Profil.",
+        "data": {"type": "Geräteprofil"}
+      },
+      "choose_entities": {
+        "title": "Klimaanlage benennen",
+        "description": "{device_name}Wähle den in Home Assistant angezeigten Namen.",
+        "data": {"name": "Name"}
+      }
+    },
+    "abort": {
+      "already_configured": "Diese Green-Electric-Anlage ist bereits eingerichtet.",
+      "not_supported": "Das Gerät entspricht nicht dem unterstützten Green-Electric-HVAC-Profil.",
+      "no_devices": "Es wurden keine noch nicht eingerichteten unterstützten Green-Electric-Anlagen zurückgegeben."
+    },
+    "error": {
+      "green_electric_not_configured": "Die automatische Green-Electric-Einrichtung ist in diesem Build noch nicht verfügbar.",
+      "green_electric_invalid_otp": "Der Verifikationscode ist ungültig.",
+      "green_electric_expired_challenge": "Die Verifikationsanfrage ist abgelaufen. Fordere einen neuen Code an.",
+      "green_electric_rate_limited": "Zu viele Anfragen. Warte vor dem nächsten Versuch.",
+      "green_electric_service_unavailable": "Der Green-Electric-Einrichtungsdienst ist nicht verfügbar.",
+      "connection": "Home Assistant konnte keine lokale Verbindung zu dieser Anlage herstellen. Prüfe die Werte und die Protokollversion."
+    }
+  },
+  "selector": {
+    "setup_mode": {
+      "options": {
+        "green_electric": "Konto der Green-Electric-Hersteller-App",
+        "manual": "Erweiterte manuelle Einrichtung"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "user": {
+        "title": "Lokalen Zugriff aktualisieren",
+        "description": "[Voraussetzungen für die manuelle Einrichtung]({device_details_url})",
+        "data": {
+          "host": "IP-Adresse oder Hostname",
+          "local_key": "Lokaler Schlüssel",
+          "protocol_version": "Protokollversion",
+          "poll_only": "Nur abfragen"
+        }
+      }
+    },
+    "error": {"connection": "Die Anlage ist mit diesen Werten nicht erreichbar."},
+    "abort": {"not_supported": "Das konfigurierte Green-Electric-Profil ist nicht verfügbar."}
+  },
+  "entity": {
+    "climate": {
+      "aircon_extra": {
+        "name": "Klimaanlage",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "medhigh": "Mittel-hoch",
+              "medlow": "Mittel-niedrig",
+              "quiet": "Leise",
+              "strong": "Stark"
+            }
+          },
+          "swing_mode": {"state": {"surround": "Vollständig"}},
+          "swing_horizontal_mode": {"state": {"surround": "Vollständig"}}
+        }
+      }
+    },
+    "light": {"display": {"name": "Display"}},
+    "switch": {
+      "anti_frost": {"name": "Frostschutz"},
+      "sound": {"name": "Töne"}
+    }
+  }
+}

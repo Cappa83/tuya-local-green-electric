@@ -1,12 +1,12 @@
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
 
-from custom_components.tuya_local.device import TuyaLocalDevice
+from custom_components.green_electric.device import GreenElectricDevice
 
 
 @asynccontextmanager
 async def assert_device_properties_set(
-    device: TuyaLocalDevice, properties: dict, msg=None
+    device: GreenElectricDevice, properties: dict, msg=None
 ):
     results = []
     provided = {}
@@ -41,7 +41,7 @@ async def assert_device_properties_set(
 
 @asynccontextmanager
 async def assert_device_properties_set_optional(
-    device: TuyaLocalDevice,
+    device: GreenElectricDevice,
     properties: dict,
     optional_properties: dict,
 ):

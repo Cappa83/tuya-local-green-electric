@@ -1,5 +1,6 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Community Support
-    url: https://github.com/make-all/tuya-local/discussions
-    about: Questions and requests for help should be posted in Discussions
+  - name: Security report
+    url: >-
+      https://github.com/Cappa83/green-electric-hvac/security/advisories/new
+    about: Report vulnerabilities or exposed secrets privately.

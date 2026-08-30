@@ -5,14 +5,19 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tuya_local.const import (
+from custom_components.green_electric.const import (
     CONF_DEVICE_ID,
     CONF_PROTOCOL_VERSION,
     CONF_TYPE,
     DOMAIN,
 )
-from custom_components.tuya_local.helpers.device_config import TuyaEntityConfig
-from custom_components.tuya_local.sensor import TuyaLocalSensor, async_setup_entry
+from custom_components.green_electric.helpers.device_config import (
+    GreenElectricEntityConfig,
+)
+from custom_components.green_electric.sensor import (
+    GreenElectricSensor,
+    async_setup_entry,
+)
 
 
 @pytest.mark.asyncio
@@ -21,7 +26,7 @@ async def test_init_entry(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
-            CONF_TYPE: "goldair_dehumidifier",
+            CONF_TYPE: "green_electric_hvac",
             CONF_DEVICE_ID: "dummy",
             CONF_PROTOCOL_VERSION: "auto",
         },
@@ -34,7 +39,7 @@ async def test_init_entry(hass):
     }
 
     await async_setup_entry(hass, entry, m_add_entities)
-    assert type(hass.data[DOMAIN]["dummy"]["sensor_temperature"]) is TuyaLocalSensor
+    assert type(hass.data[DOMAIN]["dummy"]["sensor_pm25"]) is GreenElectricSensor
     m_add_entities.assert_called_once()
 
 
@@ -90,7 +95,7 @@ async def test_init_entry_fails_if_config_is_missing(hass):
 
 def test_sensor_suggested_display_precision():
     mock_device = Mock()
-    config = TuyaEntityConfig(
+    config = GreenElectricEntityConfig(
         mock_device,
         {
             "entity": "sensor",
@@ -104,18 +109,18 @@ def test_sensor_suggested_display_precision():
             ],
         },
     )
-    sensor = TuyaLocalSensor(mock_device, config)
+    sensor = GreenElectricSensor(mock_device, config)
     assert sensor.suggested_display_precision == 1
-    config = TuyaEntityConfig(
+    config = GreenElectricEntityConfig(
         mock_device,
         {
             "entity": "sensor",
             "dps": [{"id": 1, "name": "sensor", "type": "integer"}],
         },
     )
-    sensor = TuyaLocalSensor(mock_device, config)
+    sensor = GreenElectricSensor(mock_device, config)
     assert sensor.suggested_display_precision == 0
-    config = TuyaEntityConfig(
+    config = GreenElectricEntityConfig(
         mock_device,
         {
             "entity": "sensor",
@@ -129,5 +134,5 @@ def test_sensor_suggested_display_precision():
             ],
         },
     )
-    sensor = TuyaLocalSensor(mock_device, config)
+    sensor = GreenElectricSensor(mock_device, config)
     assert sensor.suggested_display_precision == 1

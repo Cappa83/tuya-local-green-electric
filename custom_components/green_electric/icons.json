@@ -1,0 +1,24 @@
+{
+  "entity": {
+    "climate": {
+      "aircon_extra": {
+        "default": "mdi:air-conditioner",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "medhigh": "mdi:fan-chevron-up",
+              "medlow": "mdi:fan-chevron-down",
+              "quiet": "mdi:weather-night",
+              "strong": "mdi:weather-hurricane"
+            }
+          }
+        }
+      }
+    },
+    "light": {"display": {"default": "mdi:monitor"}},
+    "switch": {
+      "anti_frost": {"default": "mdi:snowflake-alert"},
+      "sound": {"default": "mdi:volume-high"}
+    }
+  }
+}

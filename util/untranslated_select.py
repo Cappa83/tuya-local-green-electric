@@ -3,8 +3,8 @@
 import json
 import sys
 
-from custom_components.tuya_local.helpers.device_config import (
-    TuyaDeviceConfig,
+from custom_components.green_electric.helpers.device_config import (
+    GreenElectricDeviceConfig,
     available_configs,
 )
 
@@ -12,12 +12,12 @@ from .common_funcs import FakeDevice
 
 
 def main() -> int:
-    with open("custom_components/tuya_local/translations/en.json", "r") as f:
+    with open("custom_components/green_electric/translations/en.json", "r") as f:
         english = json.load(f)
     select = english["entity"]["select"]
     dev = FakeDevice({})
     for config in available_configs():
-        device = TuyaDeviceConfig(config)
+        device = GreenElectricDeviceConfig(config)
         for entity in device.all_entities():
             if entity.entity == "select" and entity.translation_key:
                 d = entity.find_dps("option")

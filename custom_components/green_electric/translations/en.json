@@ -1,0 +1,121 @@
+{
+  "title": "Green Electric HVAC",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up a Green Electric air conditioner",
+        "description": "Connect the Green Electric manufacturer-app account or enter existing device credentials manually.",
+        "data": {"setup_mode": "Setup method"}
+      },
+      "green_electric_account": {
+        "title": "Connect the Green Electric account",
+        "description": "Enter the email address and numeric international calling code used in the manufacturer app. Account data is not stored after setup.",
+        "data": {
+          "email": "Email address",
+          "country_code": "International calling code"
+        }
+      },
+      "green_electric_otp": {
+        "title": "Enter the verification code",
+        "description": "Enter the short-lived code sent by email. The code and onboarding challenge exist only while this setup flow is open.",
+        "data": {"otp": "Verification code"}
+      },
+      "choose_device": {
+        "title": "Choose a Green Electric air conditioner",
+        "description": "Only supported Green Electric units that are not already configured are shown.",
+        "data": {"device_id": "Device"}
+      },
+      "search": {
+        "title": "Locate the air conditioner",
+        "description": "{device_name}Home Assistant will search the local network for this unit. Close the manufacturer app during this step because its direct connection can temporarily block local access."
+      },
+      "local": {
+        "title": "Configure local access",
+        "description": "{device_name}[Manual setup requirements]({device_details_url})",
+        "data": {
+          "host": "IP address or hostname",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version",
+          "poll_only": "Poll only"
+        }
+      },
+      "select_type": {
+        "title": "Confirm Green Electric profile",
+        "description": "{device_name}Confirm the detected Green Electric HVAC profile.",
+        "data": {"type": "Device profile"}
+      },
+      "select_type_auto_detected": {
+        "title": "Confirm Green Electric profile",
+        "description": "{device_name}Protocol version {detected_protocol} was detected and saved. Confirm the Green Electric HVAC profile.",
+        "data": {"type": "Device profile"}
+      },
+      "choose_entities": {
+        "title": "Name the air conditioner",
+        "description": "{device_name}Choose the name shown in Home Assistant.",
+        "data": {"name": "Name"}
+      }
+    },
+    "abort": {
+      "already_configured": "This Green Electric unit is already configured.",
+      "not_supported": "The device does not match the supported Green Electric HVAC profile.",
+      "no_devices": "No unconfigured supported Green Electric units were returned."
+    },
+    "error": {
+      "green_electric_not_configured": "Automatic Green Electric onboarding is not available in this build.",
+      "green_electric_invalid_otp": "The verification code is invalid.",
+      "green_electric_expired_challenge": "The verification request expired. Request a new code.",
+      "green_electric_rate_limited": "Too many requests were made. Wait before trying again.",
+      "green_electric_service_unavailable": "The Green Electric provisioning service is unavailable.",
+      "connection": "Home Assistant could not establish local communication with this unit. Check the supplied values and protocol version."
+    }
+  },
+  "selector": {
+    "setup_mode": {
+      "options": {
+        "green_electric": "Green Electric manufacturer-app account",
+        "manual": "Advanced manual setup"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "user": {
+        "title": "Update local access",
+        "description": "[Manual setup requirements]({device_details_url})",
+        "data": {
+          "host": "IP address or hostname",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version",
+          "poll_only": "Poll only"
+        }
+      }
+    },
+    "error": {"connection": "The unit could not be reached with these values."},
+    "abort": {"not_supported": "The configured Green Electric profile is unavailable."}
+  },
+  "entity": {
+    "climate": {
+      "aircon_extra": {
+        "name": "Air conditioner",
+        "state_attributes": {
+          "fan_mode": {
+            "state": {
+              "medhigh": "Medium-high",
+              "medlow": "Medium-low",
+              "quiet": "Quiet",
+              "strong": "Strong"
+            }
+          },
+          "swing_mode": {"state": {"surround": "Full"}},
+          "swing_horizontal_mode": {"state": {"surround": "Full"}}
+        }
+      }
+    },
+    "light": {"display": {"name": "Display"}},
+    "switch": {
+      "anti_frost": {"name": "Anti-frost"},
+      "sound": {"name": "Sound"}
+    }
+  }
+}

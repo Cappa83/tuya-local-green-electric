@@ -5,20 +5,19 @@ import voluptuous as vol
 from fuzzywuzzy import fuzz
 from homeassistant.components.sensor import SensorDeviceClass
 
-from custom_components.tuya_local.helpers.config import get_device_id
-from custom_components.tuya_local.helpers.device_config import (
-    TuyaDeviceConfig,
-    TuyaDpsConfig,
-    TuyaEntityConfig,
+from custom_components.green_electric.helpers.config import get_device_id
+from custom_components.green_electric.helpers.device_config import (
+    GreenElectricDeviceConfig,
+    GreenElectricDpsConfig,
+    GreenElectricEntityConfig,
     _bytes_to_fmt,
     _typematch,
     available_configs,
     get_config,
 )
-from custom_components.tuya_local.sensor import TuyaLocalSensor
+from custom_components.green_electric.sensor import GreenElectricSensor
 
-from .const import GPPH_HEATER_PAYLOAD, KOGAN_HEATER_PAYLOAD
-from .helpers import assert_device_properties_set, mock_device
+PRODUCT_ID = "hw50w7qvxluhslkk"
 
 PRODUCT_SCHEMA = vol.Schema(
     {
@@ -432,7 +431,7 @@ def check_entity(entity, cfg, mocker):
     Check that the entity has a dps list and each dps has an id,
     type and name, and any other consistency checks.
     """
-    fname = f"custom_components/tuya_local/devices/{cfg}"
+    fname = f"custom_components/green_electric/devices/{cfg}"
     line = entity._config.__line__
     assert entity._config.get("entity") is not None, (
         f"\n::error file={fname},line={line}::entity type missing in {cfg}"
@@ -519,7 +518,7 @@ def check_entity(entity, cfg, mocker):
     # Check that sensors with mapped values are of class enum and vice versa
     if entity.entity == "sensor":
         mock_device = mocker.MagicMock()
-        sensor = TuyaLocalSensor(mock_device, entity)
+        sensor = GreenElectricSensor(mock_device, entity)
         if sensor.options:
             assert entity.device_class == SensorDeviceClass.ENUM, (
                 f"\n::error file={fname},line={line}::{cfg} {e} has mapped values but does not have a device class of enum"
@@ -536,12 +535,12 @@ def test_config_files_parse(mocker):
     """
     for cfg in available_configs():
         entities = []
-        parsed = TuyaDeviceConfig(cfg)
+        parsed = GreenElectricDeviceConfig(cfg)
         # Check for error messages or unparsed config
         if isinstance(parsed, str) or isinstance(parsed._config, str):
             pytest.fail(f"unparsable yaml in {cfg}")
 
-        fname = f"custom_components/tuya_local/devices/{cfg}"
+        fname = f"custom_components/green_electric/devices/{cfg}"
         try:
             YAML_SCHEMA(parsed._config)
         except vol.MultipleInvalid as e:
@@ -585,8 +584,8 @@ def test_configs_can_be_matched():
     for cfg in available_configs():
         optional = set()
         required = set()
-        parsed = TuyaDeviceConfig(cfg)
-        fname = f"custom_components/tuya_local/devices/{cfg}"
+        parsed = GreenElectricDeviceConfig(cfg)
+        fname = f"custom_components/green_electric/devices/{cfg}"
         products = parsed._config.get("products")
         # Configs with a product list can be matched by product id
         if products:
@@ -619,36 +618,19 @@ def test_configs_can_be_matched():
 
 
 def test_match_quality():
-    """Test the match_quality function."""
-
-    cfg = get_config("deta_fan")
-    q = cfg.match_quality({**KOGAN_HEATER_PAYLOAD, "updated_at": 0})
-
-    assert q == 0
-    q = cfg.match_quality({**GPPH_HEATER_PAYLOAD})
-    assert q == 0
+    """The Green Electric product ID is an authoritative profile match."""
+    cfg = get_config("green_electric_hvac")
+    assert cfg.match_quality({}, [PRODUCT_ID]) == 101
+    assert cfg.match_quality({"1": "wrong_type"}, [PRODUCT_ID]) == 0
 
 
 def test_entity_find_unknown_dps_fails():
     """Test that finding a dps that doesn't exist fails."""
-    cfg = get_config("kogan_switch")
+    cfg = get_config("green_electric_hvac")
     for entity in cfg.all_entities():
         non_existing = entity.find_dps("missing")
         assert non_existing is None
         break
-
-
-@pytest.mark.asyncio
-async def test_dps_async_set_readonly_value_fails(mocker):
-    """Test that setting a readonly dps fails."""
-    mock_device = mocker.MagicMock()
-    cfg = get_config("aquatech_x6_water_heater")
-    for entity in cfg.all_entities():
-        if entity.entity == "climate":
-            temp = entity.find_dps("temperature")
-            with pytest.raises(TypeError):
-                await temp.async_set_value(mock_device, 20)
-            break
 
 
 def test_dps_values_is_empty_with_no_mapping(mocker):
@@ -656,18 +638,29 @@ def test_dps_values_is_empty_with_no_mapping(mocker):
     Test that a dps with no mapping returns empty list for possible values
     """
     mock_device = mocker.MagicMock()
-    cfg = get_config("goldair_gpph_heater")
+    cfg = get_config("green_electric_hvac")
     for entity in cfg.all_entities():
         if entity.entity == "climate":
-            temp = entity.find_dps("current_temperature")
-            assert temp.values(mock_device) == []
+            value = entity.find_dps("air_quality")
+            assert value.values(mock_device) == []
             break
 
 
 def test_config_returned():
     """Test that config file is returned by config"""
-    cfg = get_config("kogan_switch")
-    assert cfg.config == "smartplugv1.yaml"
+    cfg = get_config("green_electric_hvac")
+    assert cfg.config == "green_electric_hvac.yaml"
+
+
+def test_pm25_availability_uses_confirmed_capability_bitfield():
+    """DP101's zero sentinel alone must not expose a PM2.5 sensor."""
+    cfg = get_config("green_electric_hvac")
+    pm25 = next(
+        entity
+        for entity in cfg.all_entities()
+        if entity.entity == "sensor" and entity.device_class == "pm25"
+    )
+    assert pm25.find_dps("available").id == "110"
 
 
 def test_float_matches_ints():
@@ -688,7 +681,7 @@ def test_deprecation(mocker):
     mock_device = mocker.MagicMock()
     mock_device.name = "Testing"
     mock_config = {"entity": "Test", "deprecated": "Passed"}
-    cfg = TuyaEntityConfig(mock_device, mock_config)
+    cfg = GreenElectricEntityConfig(mock_device, mock_config)
     assert cfg.deprecated
     assert (
         cfg.deprecation_message
@@ -700,7 +693,7 @@ def test_format_with_none_defined(mocker):
     """Test that format returns None when there is none configured."""
     mock_entity = mocker.MagicMock()
     mock_config = {"id": "1", "name": "test", "type": "string"}
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.format is None
 
 
@@ -710,7 +703,7 @@ def test_decoding_base64(mocker):
     mock_config = {"id": "1", "name": "test", "type": "base64"}
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "VGVzdA=="
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.decoded_value(mock_device) == bytes("Test", "utf-8")
 
 
@@ -720,7 +713,7 @@ def test_decoding_hex(mocker):
     mock_config = {"id": "1", "name": "test", "type": "hex"}
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "babe"
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.decoded_value(mock_device) == b"\xba\xbe"
 
 
@@ -730,7 +723,7 @@ def test_decoding_unencoded(mocker):
     mock_config = {"id": "1", "name": "test", "type": "string"}
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "VGVzdA=="
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.decoded_value(mock_device) == "VGVzdA=="
 
 
@@ -738,7 +731,7 @@ def test_encoding_base64(mocker):
     """Test that encode_value works with base64."""
     mock_entity = mocker.MagicMock()
     mock_config = {"id": "1", "name": "test", "type": "base64"}
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.encode_value(bytes("Test", "utf-8")) == "VGVzdA=="
 
 
@@ -746,7 +739,7 @@ def test_encoding_hex(mocker):
     """Test that encode_value works with base64."""
     mock_entity = mocker.MagicMock()
     mock_config = {"id": "1", "name": "test", "type": "hex"}
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.encode_value(b"\xca\xfe") == "cafe"
 
 
@@ -754,7 +747,7 @@ def test_encoding_unencoded(mocker):
     """Test that encode_value works with base64."""
     mock_entity = mocker.MagicMock()
     mock_config = {"id": "1", "name": "test", "type": "string"}
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.encode_value("Test") == "Test"
 
 
@@ -762,7 +755,7 @@ def test_match_returns_false_on_errors_with_bitfield(mocker):
     """Test that TypeError and ValueError cause match to return False."""
     mock_entity = mocker.MagicMock()
     mock_config = {"id": "1", "name": "test", "type": "bitfield"}
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert not cfg._match(15, "not an integer")
 
 
@@ -789,8 +782,8 @@ def test_values_with_mirror(mocker):
     }
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "1"
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
-    mapping = TuyaDpsConfig(mock_entity, mock_map_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
+    mapping = GreenElectricDpsConfig(mock_entity, mock_map_config)
     mock_entity.find_dps.return_value = mapping
 
     assert set(cfg.values(mock_device)) == {"unmirrored", "map_one", "map_two"}
@@ -816,7 +809,7 @@ def test_getting_masked_hex(mocker):
     }
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "babe"
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.get_value(mock_device) == 0xBA
 
 
@@ -831,7 +824,7 @@ def test_setting_masked_hex(mocker):
     }
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "babe"
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.get_values_to_set(mock_device, 0xCA) == {"1": "cabe"}
 
 
@@ -849,7 +842,7 @@ def test_getting_masked_b64_with_special_case_mapping(mocker):
     }
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "AQA="
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.get_value(mock_device) == "special_case"
 
 
@@ -867,7 +860,7 @@ def test_setting_masked_b64_with_special_case_mapping(mocker):
     }
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = "AAA="
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.get_values_to_set(mock_device, "special_case") == {"1": "AQA="}
 
 
@@ -875,105 +868,20 @@ def test_default_without_mapping(mocker):
     """Test that default returns None when there is no mapping"""
     mock_entity = mocker.MagicMock()
     mock_config = {"id": "1", "name": "test", "type": "string"}
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.default is None
 
 
 def test_matching_with_product_id():
-    """Test that matching with product id works"""
-    cfg = get_config("smartplugv1")
-    assert cfg.matches({}, ["37mnhia3pojleqfh"])
+    """The Green Electric product ID matches the only shipped profile."""
+    cfg = get_config("green_electric_hvac")
+    assert cfg.matches({}, [PRODUCT_ID])
 
 
 def test_matched_product_id_with_conflict_rejected():
-    """Test that matching with product id fails when there is a conflict"""
-    cfg = get_config("smartplugv1")
-    assert not cfg.matches({"1": "wrong_type"}, ["37mnhia3pojleqfh"])
-
-
-def test_multi_stage_redirect(mocker):
-    """Test that multi stage redirects work correctly for read."""
-
-    # Redirect used to combine multiple dps into a single value
-    kc_cfg = get_config("kcvents_vt501_fan")
-    for entity in kc_cfg.all_entities():
-        if entity.entity == "fan":
-            fan = entity
-            break
-    assert fan is not None
-    speed = fan.find_dps("speed")
-    assert speed is not None
-    dps = {"1": True, "101": True, "102": False, "103": False}
-    device = mock_device(dps, mocker)
-    assert speed.values(device) == [33, 66, 100]
-    assert speed.get_value(device) == 33
-    dps["101"] = False
-    dps["102"] = True
-    assert speed.get_value(device) == 66
-    dps["102"] = False
-    dps["103"] = True
-    assert speed.get_value(device) == 100
-
-    # Redirect used for alternate dps
-    dewin_cfg = get_config("dewin_kws306wf_energymeter")
-    for entity in dewin_cfg.all_entities():
-        if entity.entity == "switch" and entity.name is None:
-            switch = entity
-            break
-    assert switch is not None
-    main = switch.find_dps("switch")
-    alt = switch.find_dps("alt")
-    assert main is not None and alt is not None
-    dps = {"16": True, "141": None}
-    device = mock_device(dps, mocker)
-    assert main.get_value(device) is True
-    dps["16"] = False
-    assert main.get_value(device) is False
-    dps["141"] = True
-    dps["16"] = None
-    assert main.get_value(device) is True
-    dps["141"] = False
-    assert main.get_value(device) is False
-
-
-@pytest.mark.asyncio
-async def test_setting_multi_stage_redirect(mocker):
-    """Test that multi stage redirects work correctly for write."""
-
-    # Redirect used to combine multiple dps into a single value
-    kc_cfg = get_config("kcvents_vt501_fan")
-    for entity in kc_cfg.all_entities():
-        if entity.entity == "fan":
-            fan = entity
-            break
-    assert fan is not None
-    speed = fan.find_dps("speed")
-    assert speed is not None
-    dps = {"1": True, "101": True, "102": False, "103": False}
-    device = mock_device(dps, mocker)
-    async with assert_device_properties_set(device, {"102": True}):
-        await speed.async_set_value(device, 66)
-    async with assert_device_properties_set(device, {"103": True}):
-        await speed.async_set_value(device, 100)
-
-    # Redirect used for alternate dps
-    dewin_cfg = get_config("dewin_kws306wf_energymeter")
-    for entity in dewin_cfg.all_entities():
-        if entity.entity == "switch" and entity.name is None:
-            switch = entity
-            break
-    assert switch is not None
-    main = switch.find_dps("switch")
-    alt = switch.find_dps("alt")
-    assert main is not None and alt is not None
-    dps = {"16": True, "141": None}
-    device = mock_device(dps, mocker)
-    async with assert_device_properties_set(device, {"16": False}):
-        await main.async_set_value(device, False)
-    dps["16"] = None
-    dps["141"] = True
-    async with assert_device_properties_set(device, {"141": False}):
-        await main.async_set_value(device, False)
+    """A product match is rejected when a required DP has the wrong type."""
+    cfg = get_config("green_electric_hvac")
+    assert not cfg.matches({"1": "wrong_type"}, [PRODUCT_ID])
 
 
 def test_reading_target_range(mocker):
@@ -988,7 +896,7 @@ def test_reading_target_range(mocker):
     mock_entity = mocker.MagicMock()
     mock_device = mocker.MagicMock()
     mock_device.get_property.return_value = 8
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.get_value(mock_device) == 50
 
 
@@ -1003,5 +911,5 @@ def test_writing_target_range(mocker):
     }
     mock_entity = mocker.MagicMock()
     mock_device = mocker.MagicMock()
-    cfg = TuyaDpsConfig(mock_entity, mock_config)
+    cfg = GreenElectricDpsConfig(mock_entity, mock_config)
     assert cfg.get_values_to_set(mock_device, 100) == {"1": 16}

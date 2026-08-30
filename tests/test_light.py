@@ -5,14 +5,16 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tuya_local.const import (
+from custom_components.green_electric.const import (
     CONF_DEVICE_ID,
     CONF_PROTOCOL_VERSION,
     CONF_TYPE,
     DOMAIN,
 )
-from custom_components.tuya_local.helpers.device_config import TuyaEntityConfig
-from custom_components.tuya_local.light import TuyaLocalLight, async_setup_entry
+from custom_components.green_electric.helpers.device_config import (
+    GreenElectricEntityConfig,
+)
+from custom_components.green_electric.light import GreenElectricLight, async_setup_entry
 
 
 @pytest.mark.asyncio
@@ -21,7 +23,7 @@ async def test_init_entry(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
-            CONF_TYPE: "goldair_gpph_heater",
+            CONF_TYPE: "green_electric_hvac",
             CONF_DEVICE_ID: "dummy",
             CONF_PROTOCOL_VERSION: "auto",
         },
@@ -37,7 +39,7 @@ async def test_init_entry(hass):
     hass.data[DOMAIN]["dummy"]["device"] = m_device
 
     await async_setup_entry(hass, entry, m_add_entities)
-    assert type(hass.data[DOMAIN]["dummy"]["light_display"]) is TuyaLocalLight
+    assert type(hass.data[DOMAIN]["dummy"]["light_display"]) is GreenElectricLight
     m_add_entities.assert_called_once()
 
 
@@ -105,7 +107,7 @@ async def test_async_turn_on_with_white_param():
     dps = {"1": True, "2": "colour", "3": 1000, "4": "ABCDEFFF"}
     mock_device.get_property.side_effect = lambda arg: dps[arg]
     mock_config = Mock()
-    config = TuyaEntityConfig(
+    config = GreenElectricEntityConfig(
         mock_config,
         {
             "entity": "light",
@@ -147,7 +149,7 @@ async def test_async_turn_on_with_white_param():
             ],
         },
     )
-    light = TuyaLocalLight(mock_device, config)
+    light = GreenElectricLight(mock_device, config)
     await light.async_turn_on(white=128)
     mock_device.async_set_properties.assert_called_once_with({"2": "white", "3": 506})
 
@@ -171,7 +173,7 @@ async def test_async_turn_on_with_brightness_on_packed_dp():
     dps = {"1": "000000000000"}
     mock_device.get_property.side_effect = lambda arg: dps[arg]
     mock_config = Mock()
-    config = TuyaEntityConfig(
+    config = GreenElectricEntityConfig(
         mock_config,
         {
             "entity": "light",
@@ -192,7 +194,7 @@ async def test_async_turn_on_with_brightness_on_packed_dp():
             ],
         },
     )
-    light = TuyaLocalLight(mock_device, config)
+    light = GreenElectricLight(mock_device, config)
     await light.async_turn_on(brightness=255)
     mock_device.async_set_properties.assert_called_once()
     sent = mock_device.async_set_properties.call_args[0][0]
@@ -288,8 +290,10 @@ async def test_async_turn_on_clamps_low_brightness_to_range_min(
 
     mock_device.get_property.side_effect = lambda arg: device_dps[arg]
     mock_config = Mock()
-    config = TuyaEntityConfig(mock_config, {"entity": "light", "dps": dps_config})
-    light = TuyaLocalLight(mock_device, config)
+    config = GreenElectricEntityConfig(
+        mock_config, {"entity": "light", "dps": dps_config}
+    )
+    light = GreenElectricLight(mock_device, config)
     await light.async_turn_on(**call_kwargs)
     mock_device.async_set_properties.assert_called_once_with({assert_dp: expected_dps})
 
@@ -327,8 +331,10 @@ async def test_async_turn_on_avoids_0_when_0_is_off(
 
     mock_device.get_property.side_effect = lambda arg: device_dps[arg]
     mock_config = Mock()
-    config = TuyaEntityConfig(mock_config, {"entity": "light", "dps": dps_config})
-    light = TuyaLocalLight(mock_device, config)
+    config = GreenElectricEntityConfig(
+        mock_config, {"entity": "light", "dps": dps_config}
+    )
+    light = GreenElectricLight(mock_device, config)
     await light.async_turn_on(**call_kwargs)
     mock_device.async_set_properties.assert_called_once_with({"2": expected_dps})
 
@@ -341,7 +347,7 @@ async def test_is_off_when_off_by_brightness():
     dps = {"1": 0}
     mock_device.get_property.side_effect = lambda arg: dps[arg]
     mock_config = Mock()
-    config = TuyaEntityConfig(
+    config = GreenElectricEntityConfig(
         mock_config,
         {
             "entity": "light",
@@ -355,6 +361,6 @@ async def test_is_off_when_off_by_brightness():
             ],
         },
     )
-    light = TuyaLocalLight(mock_device, config)
+    light = GreenElectricLight(mock_device, config)
     assert light.is_on is False
     assert light.brightness == 0

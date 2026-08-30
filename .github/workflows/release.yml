@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UV_SYSTEM_PYTHON: 1
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag matches integration version
+        run: |
+          manifest_version="$(
+            jq -r .version custom_components/green_electric/manifest.json
+          )"
+          tag_version="${GITHUB_REF_NAME#v}"
+          test "$manifest_version" = "$tag_version"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libturbojpeg
+
+      - name: Run lint checks
+        run: |
+          uv run ruff check .
+          uv run ruff check --select I --diff .
+          uv run ruff format --check --diff .
+          uv run yamllint custom_components/green_electric/devices
+
+      - name: Run test suite
+        run: |
+          uv run pytest
+          cd provisioner
+          uv run --extra api --extra test pytest
+
+      - name: Create GitHub release
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            gh release create "$GITHUB_REF_NAME" --generate-notes \
+              --prerelease --title "$GITHUB_REF_NAME"
+          else
+            gh release create "$GITHUB_REF_NAME" --generate-notes \
+              --title "$GITHUB_REF_NAME"
+          fi

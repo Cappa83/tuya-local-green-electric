@@ -7,8 +7,8 @@ import pytest
 from homeassistant.const import CONF_HOST
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tuya_local import discovery
-from custom_components.tuya_local.const import (
+from custom_components.green_electric import discovery
+from custom_components.green_electric.const import (
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
     CONF_POLL_ONLY,
@@ -16,9 +16,10 @@ from custom_components.tuya_local.const import (
     CONF_TYPE,
     DATA_DISCOVERY,
     DOMAIN,
+    GREEN_ELECTRIC_PRODUCT_ID,
 )
-from custom_components.tuya_local.discovery import (
-    TuyaLANRediscovery,
+from custom_components.green_electric.discovery import (
+    GreenElectricLANRediscovery,
     async_start_discovery,
     async_stop_discovery,
 )
@@ -65,14 +66,14 @@ async def test_sweep_updates_unreachable_changed_host(hass, caplog, mocker):
     entry = _make_entry(hass, host="192.168.1.10")
     _set_device(hass, returned_state=False)
     mocker.patch(
-        "custom_components.tuya_local.discovery._find_device",
+        "custom_components.green_electric.discovery._find_device",
         return_value={"ip": "192.168.1.55", "id": DEVID},
     )
 
     with caplog.at_level(
-        logging.WARNING, logger="custom_components.tuya_local.discovery"
+        logging.WARNING, logger="custom_components.green_electric.discovery"
     ):
-        await TuyaLANRediscovery(hass)._async_sweep()
+        await GreenElectricLANRediscovery(hass)._async_sweep()
         await hass.async_block_till_done()
 
     assert entry.data[CONF_HOST] == "192.168.1.55"
@@ -87,11 +88,11 @@ async def test_sweep_skips_reachable_device(hass, mocker):
     entry = _make_entry(hass, host="192.168.1.10")
     _set_device(hass, returned_state=True)
     find = mocker.patch(
-        "custom_components.tuya_local.discovery._find_device",
+        "custom_components.green_electric.discovery._find_device",
         return_value={"ip": "192.168.1.55"},
     )
 
-    await TuyaLANRediscovery(hass)._async_sweep()
+    await GreenElectricLANRediscovery(hass)._async_sweep()
     await hass.async_block_till_done()
 
     find.assert_not_called()
@@ -104,12 +105,12 @@ async def test_sweep_no_change_when_ip_same(hass, mocker):
     entry = _make_entry(hass, host="192.168.1.10")
     _set_device(hass, returned_state=False)
     mocker.patch(
-        "custom_components.tuya_local.discovery._find_device",
+        "custom_components.green_electric.discovery._find_device",
         return_value={"ip": "192.168.1.10"},
     )
     update = mocker.spy(hass.config_entries, "async_update_entry")
 
-    await TuyaLANRediscovery(hass)._async_sweep()
+    await GreenElectricLANRediscovery(hass)._async_sweep()
     await hass.async_block_till_done()
 
     update.assert_not_called()
@@ -122,12 +123,12 @@ async def test_sweep_handles_not_found(hass, mocker):
     entry = _make_entry(hass, host="192.168.1.10")
     _set_device(hass, returned_state=False)
     mocker.patch(
-        "custom_components.tuya_local.discovery._find_device",
+        "custom_components.green_electric.discovery._find_device",
         return_value={"ip": None},
     )
     update = mocker.spy(hass.config_entries, "async_update_entry")
 
-    await TuyaLANRediscovery(hass)._async_sweep()
+    await GreenElectricLANRediscovery(hass)._async_sweep()
     await hass.async_block_till_done()
 
     update.assert_not_called()
@@ -140,11 +141,11 @@ async def test_sweep_updates_host_stored_in_options(hass, mocker):
     entry = _make_entry(hass, host="10.0.0.1", options={CONF_HOST: "192.168.1.103"})
     _set_device(hass, returned_state=False)
     mocker.patch(
-        "custom_components.tuya_local.discovery._find_device",
+        "custom_components.green_electric.discovery._find_device",
         return_value={"ip": "192.168.1.55"},
     )
 
-    await TuyaLANRediscovery(hass)._async_sweep()
+    await GreenElectricLANRediscovery(hass)._async_sweep()
     await hass.async_block_till_done()
 
     assert entry.options[CONF_HOST] == "192.168.1.55"
@@ -157,11 +158,11 @@ async def test_sweep_scans_when_no_device_object(hass, mocker):
     entry = _make_entry(hass, host="192.168.1.10")
     hass.data.setdefault(DOMAIN, {})  # no device bucket registered
     mocker.patch(
-        "custom_components.tuya_local.discovery._find_device",
+        "custom_components.green_electric.discovery._find_device",
         return_value={"ip": "192.168.1.77"},
     )
 
-    await TuyaLANRediscovery(hass)._async_sweep()
+    await GreenElectricLANRediscovery(hass)._async_sweep()
     await hass.async_block_till_done()
 
     assert entry.data[CONF_HOST] == "192.168.1.77"
@@ -173,13 +174,13 @@ async def test_start_is_idempotent_and_stop_cancels(hass, mocker):
     # unsub_sweep = mocker.MagicMock()
     unsub_scan = mocker.MagicMock()
     track = mocker.patch(
-        "custom_components.tuya_local.discovery.async_track_time_interval",
+        "custom_components.green_electric.discovery.async_track_time_interval",
         side_effect=[unsub_scan],
     )
 
     await async_start_discovery(hass)
     rediscovery = hass.data[DOMAIN][DATA_DISCOVERY]
-    assert isinstance(rediscovery, TuyaLANRediscovery)
+    assert isinstance(rediscovery, GreenElectricLANRediscovery)
     # assert track.call_count == 2
     assert track.call_count == 1
 
@@ -219,18 +220,18 @@ async def test_product_scan_warns_once_on_unmatched_product(hass, caplog, mocker
     """An unmatched product id is logged at WARNING, once per device per run."""
     _make_entry(hass, host="192.168.1.10")
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
+        "custom_components.green_electric.discovery._scan_all",
         return_value=_scan_result(),
     )
     mocker.patch(
-        "custom_components.tuya_local.discovery.get_config",
+        "custom_components.green_electric.discovery.get_config",
         return_value=_fake_config(False),
     )
     _patch_flow_init(hass, mocker)
-    disc = TuyaLANRediscovery(hass)
+    disc = GreenElectricLANRediscovery(hass)
 
     with caplog.at_level(
-        logging.WARNING, logger="custom_components.tuya_local.discovery"
+        logging.WARNING, logger="custom_components.green_electric.discovery"
     ):
         await disc._async_discovery_scan()
         await hass.async_block_till_done()
@@ -247,18 +248,18 @@ async def test_product_scan_silent_when_product_matches(hass, caplog, mocker):
     """No warning when the product id is listed in the config."""
     _make_entry(hass, host="192.168.1.10")
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
+        "custom_components.green_electric.discovery._scan_all",
         return_value=_scan_result(),
     )
     mocker.patch(
-        "custom_components.tuya_local.discovery.get_config",
+        "custom_components.green_electric.discovery.get_config",
         return_value=_fake_config(True),
     )
     _patch_flow_init(hass, mocker)
     with caplog.at_level(
-        logging.WARNING, logger="custom_components.tuya_local.discovery"
+        logging.WARNING, logger="custom_components.green_electric.discovery"
     ):
-        await TuyaLANRediscovery(hass)._async_discovery_scan()
+        await GreenElectricLANRediscovery(hass)._async_discovery_scan()
         await hass.async_block_till_done()
     assert "is not listed" not in caplog.text
 
@@ -268,14 +269,14 @@ async def test_product_scan_skips_when_no_product_id(hass, mocker):
     """If the scan reports no product id, the config is not even looked up."""
     _make_entry(hass, host="192.168.1.10")
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
+        "custom_components.green_electric.discovery._scan_all",
         return_value=_scan_result(product=None),
     )
     get_config = mocker.patch(
-        "custom_components.tuya_local.discovery.get_config",
+        "custom_components.green_electric.discovery.get_config",
     )
     _patch_flow_init(hass, mocker)
-    await TuyaLANRediscovery(hass)._async_discovery_scan()
+    await GreenElectricLANRediscovery(hass)._async_discovery_scan()
     await hass.async_block_till_done()
     get_config.assert_not_called()
 
@@ -285,18 +286,18 @@ async def test_product_scan_handles_missing_config(hass, caplog, mocker):
     """A missing config file must not warn or raise."""
     _make_entry(hass, host="192.168.1.10")
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
+        "custom_components.green_electric.discovery._scan_all",
         return_value=_scan_result(),
     )
     mocker.patch(
-        "custom_components.tuya_local.discovery.get_config",
+        "custom_components.green_electric.discovery.get_config",
         return_value=None,
     )
     _patch_flow_init(hass, mocker)
     with caplog.at_level(
-        logging.WARNING, logger="custom_components.tuya_local.discovery"
+        logging.WARNING, logger="custom_components.green_electric.discovery"
     ):
-        await TuyaLANRediscovery(hass)._async_discovery_scan()
+        await GreenElectricLANRediscovery(hass)._async_discovery_scan()
         await hass.async_block_till_done()
     assert "keyabc123" not in caplog.text
 
@@ -305,12 +306,16 @@ async def test_product_scan_handles_missing_config(hass, caplog, mocker):
 async def test_discovery_raises_flow_for_unknown_device(hass, mocker):
     """An unconfigured device on the LAN starts an integration_discovery flow."""
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
-        return_value=_scan_result(gwid="bfunknown000000000", ip="192.168.1.99"),
+        "custom_components.green_electric.discovery._scan_all",
+        return_value=_scan_result(
+            gwid="bfunknown000000000",
+            product=GREEN_ELECTRIC_PRODUCT_ID,
+            ip="192.168.1.99",
+        ),
     )
     init = _patch_flow_init(hass, mocker)
 
-    await TuyaLANRediscovery(hass)._async_discovery_scan()
+    await GreenElectricLANRediscovery(hass)._async_discovery_scan()
     await hass.async_block_till_done()
 
     init.assert_awaited_once()
@@ -322,20 +327,40 @@ async def test_discovery_raises_flow_for_unknown_device(hass, mocker):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("product_id", ["another-tuya-product", None])
+async def test_discovery_skips_non_green_electric_products(hass, mocker, product_id):
+    """Only the verified Green Electric product may open a discovery flow."""
+    mocker.patch(
+        "custom_components.green_electric.discovery._scan_all",
+        return_value=_scan_result(
+            gwid="bfunknown000000000",
+            product=product_id,
+            ip="192.168.1.99",
+        ),
+    )
+    init = _patch_flow_init(hass, mocker)
+
+    await GreenElectricLANRediscovery(hass)._async_discovery_scan()
+    await hass.async_block_till_done()
+
+    init.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_discovery_skips_configured_device(hass, mocker):
     """A device already configured is not offered for discovery again."""
     _make_entry(hass, host="192.168.1.10")  # DEVID is configured
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
+        "custom_components.green_electric.discovery._scan_all",
         return_value=_scan_result(gwid=DEVID),
     )
     mocker.patch(
-        "custom_components.tuya_local.discovery.get_config",
+        "custom_components.green_electric.discovery.get_config",
         return_value=_fake_config(True),
     )
     init = _patch_flow_init(hass, mocker)
 
-    await TuyaLANRediscovery(hass)._async_discovery_scan()
+    await GreenElectricLANRediscovery(hass)._async_discovery_scan()
     await hass.async_block_till_done()
 
     init.assert_not_awaited()
@@ -345,11 +370,15 @@ async def test_discovery_skips_configured_device(hass, mocker):
 async def test_discovery_raises_flow_only_once_per_device(hass, mocker):
     """Repeated scans do not spawn duplicate flows for the same new device."""
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
-        return_value=_scan_result(gwid="bfunknown000000000", ip="192.168.1.99"),
+        "custom_components.green_electric.discovery._scan_all",
+        return_value=_scan_result(
+            gwid="bfunknown000000000",
+            product=GREEN_ELECTRIC_PRODUCT_ID,
+            ip="192.168.1.99",
+        ),
     )
     init = _patch_flow_init(hass, mocker)
-    disc = TuyaLANRediscovery(hass)
+    disc = GreenElectricLANRediscovery(hass)
 
     await disc._async_discovery_scan()
     await hass.async_block_till_done()
@@ -364,11 +393,11 @@ async def test_discovery_scan_handles_empty_result(hass, mocker):
     """An empty scan (e.g. socket error) does nothing and does not raise."""
     _make_entry(hass, host="192.168.1.10")
     mocker.patch(
-        "custom_components.tuya_local.discovery._scan_all",
+        "custom_components.green_electric.discovery._scan_all",
         return_value={},
     )
     init = _patch_flow_init(hass, mocker)
-    await TuyaLANRediscovery(hass)._async_discovery_scan()
+    await GreenElectricLANRediscovery(hass)._async_discovery_scan()
     await hass.async_block_till_done()
     init.assert_not_awaited()
 
